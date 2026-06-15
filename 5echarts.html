@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" style="height: 100%">
+<head>
+  <meta charset="utf-8">
+  <title>半环形饼图-自动轮播动态效果</title>
+</head>
+<body style="height: 100%; margin: 0">
+  <div id="container" style="height: 100%"></div>
+
+  <script type="text/javascript" src="https://fastly.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <script type="text/javascript">
+    var dom = document.getElementById('container');
+    var myChart = echarts.init(dom, null, {
+      renderer: 'canvas',
+      useDirtyRect: false
+    });
+    var app = {};
+    var option;
+    // 数据索引、定时器变量
+    let currentIndex = 0;
+    let timer = null;
+
+    option = {
+      tooltip: {
+        trigger: 'item',
+        formatter: '{b}: {c}%'
+      },
+      legend: {
+        top: '5%',
+        left: 'center'
+      },
+      // 自定义配色
+      color: ['#bbeadb', '#9dc847'],
+      series: [
+        {
+          name: '岗位沟通要求',
+          type: 'pie',
+          radius: ['40%', '70%'],
+          center: ['50%', '70%'],
+          startAngle: 180,
+          endAngle: 360,
+          // 开启高亮缩放动画
+          emphasis: {
+            scale: true,
+            scaleSize: 8
+          },
+          label: {
+            show: true,
+            formatter: '{c}%'
+          },
+          data: [
+            { value: 83.6, name: '电话沟通、线下接待、语音对接' },
+            { value: 2.1, name: '可文字沟通、无需接听电话' }
+          ]
+        }
+      ]
+    };
+
+    if (option && typeof option === 'object') {
+      myChart.setOption(option);
+    }
+
+    // 自动轮播高亮函数
+    function autoHighlight() {
+      // 取消上一项高亮
+      myChart.dispatchAction({
+        type: 'downplay',
+        seriesIndex: 0,
+        dataIndex: currentIndex
+      });
+      // 索引自增，循环切换
+      currentIndex = (currentIndex + 1) % option.series[0].data.length;
+      // 高亮当前项 + 弹出tooltip
+      myChart.dispatchAction({
+        type: 'highlight',
+        seriesIndex: 0,
+        dataIndex: currentIndex
+      });
+      myChart.dispatchAction({
+        type: 'showTip',
+        seriesIndex: 0,
+        dataIndex: currentIndex
+      });
+    }
+
+    // 开启定时器：3秒切换一次，自动循环
+    timer = setInterval(autoHighlight, 3000);
+
+    // 鼠标移入暂停轮播，移出继续
+    myChart.on('mouseover', () => {
+      clearInterval(timer);
+    });
+    myChart.on('mouseout', () => {
+      timer = setInterval(autoHighlight, 3000);
+    });
+
+    // 窗口自适应
+    window.addEventListener('resize', myChart.resize);
+
+    // 页面销毁时清除定时器，防止内存溢出
+    window.addEventListener('beforeunload', () => {
+      clearInterval(timer);
+    });
+  </script>
+</body>
+</html>
